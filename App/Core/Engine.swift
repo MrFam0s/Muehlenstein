@@ -169,6 +169,10 @@ struct SavedGame: Codable, Sendable {
     // a result never compounds it. The next save carries the updated baseline.
     var priorStrength: AdaptiveStrength?
     var playedAtMultipleLevels: Bool?
+    // Recorded when a computer move lands. The current slider may already differ.
+    var playedComputerLevel: Int?
+    // Local recovery only. Never included in LocalMatchSnapshot.
+    var previousGameData: Data?
 
     func strengthAfterGame(at position: Position) -> AdaptiveStrength {
         var progress = priorStrength ?? AdaptiveStrength()
@@ -176,7 +180,7 @@ struct SavedGame: Codable, Sendable {
               position.outcome == "win" || position.outcome == "draw",
               playedAtMultipleLevels != true, history?.includesWholeGame == true,
               !historyEntries.contains(where: { $0.kind == .hint || $0.kind == .undo }) else { return progress }
-        progress.record(winner: position.winner, at: settings.level)
+        progress.record(winner: position.winner, at: playedComputerLevel ?? settings.level)
         return progress
     }
 

@@ -49,6 +49,14 @@
 "lasker" = "Molino de Lasker";
 "lasker_detail" = "10 fichas · mover durante la colocación";
 "lasker_rules" = "Diez fichas por jugador. Durante la colocación también puedes mover una ficha propia a un punto libre adyacente.";
+"replace_confirm" = "Reemplazar";
+"replace_game_message" = "Se perderán la partida actual y su historial.";
+"replace_network_message" = "La partida actual y su historial se reemplazarán al iniciar la partida por wifi.";
+"network_sync" = "Esperando confirmación…";
+"previous_game" = "Recuperar la partida anterior";
+"backup_failed" = "No se pudo guardar una copia del archivo anterior. La partida no se ha reemplazado. Comprueba el espacio disponible e inténtalo de nuevo.";
+"white_captures" = "Blancas retiran una negra.";
+"black_captures" = "Negras retiran una blanca.";
 "replace_ongoing_game" = "Reemplazar partida actual";
 "white" = "Blancas";
 "black" = "Negras";

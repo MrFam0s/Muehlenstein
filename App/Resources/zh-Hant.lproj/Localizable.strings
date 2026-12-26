@@ -49,6 +49,14 @@
 "lasker" = "拉斯克磨坊棋";
 "lasker_detail" = "10 枚棋子 · 放子時也可移動";
 "lasker_rules" = "雙方各有十枚棋子。放子階段也可以不放新子，而將自己的一枚棋子移到相鄰空點。";
+"replace_confirm" = "取代";
+"replace_game_message" = "目前的對局和紀錄將會遺失。";
+"replace_network_message" = "Wi-Fi 對局開始時，會取代目前的對局和紀錄。";
+"network_sync" = "正在等候確認…";
+"previous_game" = "還原上一局";
+"backup_failed" = "無法備份原始檔案，未取代對局。請檢查可用儲存空間後再試。";
+"white_captures" = "白方移除一顆黑子";
+"black_captures" = "黑方移除一顆白子";
 "replace_ongoing_game" = "取代目前對局";
 "white" = "白方";
 "black" = "黑方";

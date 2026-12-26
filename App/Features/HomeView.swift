@@ -67,8 +67,9 @@ struct HomeView: View {
             .sheet(isPresented: $showingNewGame) {
                 NewGameView(hasOngoingGame: store.hasOngoingGame, initialSettings: preferences.newGameSettings,
                             recommendedLevel: store.recommendedLevel, startNetwork: { session in
-                    store.adoptNetwork(session)
+                    guard store.adoptNetwork(session) else { return false }
                     path = ["game"]
+                    return true
                 }) { settings in
                     store.start(settings)
                     if store.position != nil { path = ["game"] }
@@ -109,7 +110,7 @@ struct HomeView: View {
     }
     private var previewBoard: some View {
         GeometryReader { geometry in
-            if let preview, min(geometry.size.width, geometry.size.height) >= 100 {
+            if let preview = store.position ?? preview, min(geometry.size.width, geometry.size.height) >= 100 {
                 BoardView(position: preview, interactive: false)
             }
         }.accessibilityHidden(true)

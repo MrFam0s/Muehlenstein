@@ -80,7 +80,9 @@ struct GameView: View {
             }
         }
         .sheet(isPresented: $showingNetwork) {
-            if let network = store.network { NetworkConnectionView(session: network) }
+            if let network = store.network {
+                NetworkConnectionView(session: network, store: store)
+            }
         }
         .sheet(isPresented: $showingHistory) { HistoryView(game: store.game, position: store.position) }
         .sheet(isPresented: $showingRules) { RulesView(variant: store.game?.settings.variant ?? .classic) }
@@ -147,12 +149,13 @@ struct GameView: View {
     private func status(_ position: Position, compact: Bool) -> some View {
         VStack(spacing: 4) {
             ZStack {
-                (position.isOver ? Text(Image(systemName: "flag.checkered")) + Text(" " + statusText(position)) : Text(statusText(position)))
+                let message = statusText(position, compact: compact)
+                (position.isOver ? Text(Image(systemName: "flag.checkered")) + Text(" " + message) : Text(message))
                     .font(.system(.title2, design: .serif).weight(.medium))
-                    .lineLimit(dynamicType.isAccessibilitySize ? 2 : 1, reservesSpace: true).multilineTextAlignment(.center)
+                    .lineLimit(dynamicType.isAccessibilitySize ? 2 : 1, reservesSpace: true).minimumScaleFactor(0.65).multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 24)
                     .accessibilityIdentifier("game_status")
-                    .accessibilityLabel(statusText(position))
+                    .accessibilityLabel(message)
                     .opacity(compact && store.hint != nil && !store.searchProgress.isVisible ? 0 : 1)
                     .accessibilityHidden(compact && store.hint != nil && !store.searchProgress.isVisible)
                     .overlay(alignment: .trailing) {
@@ -187,15 +190,22 @@ struct GameView: View {
                 .disabled(store.hintExplanation == nil)
         }.frame(maxWidth: .infinity, minHeight: 44).foregroundStyle(palette.color)
     }
-    private func statusText(_ position: Position) -> String {
+    private func statusText(_ position: Position, compact: Bool) -> String {
         if position.isOver {
             return position.outcome == "draw" ? L10n.text("draw") : L10n.format("wins", L10n.text(position.winner == 0 ? "white" : "black"))
         }
         if let network = store.network, !network.isConnected { return L10n.text("network_paused") }
-        if let network = store.network { return L10n.text(position.side == network.identity?.side ? "your_turn" : "network_opponent_turn") }
+        if let network = store.network {
+            if network.phase == .synchronizing { return L10n.text("network_sync") }
+            if !network.canPlay { return L10n.text("network_opponent_turn") }
+        }
         if store.activity == .hint && store.searchProgress.isVisible { return L10n.text("hint_thinking") }
         if store.activity == .computer { return L10n.text("computer_turn") }
-        if position.action == 2 { return L10n.text("mill_formed") }
+        if position.action == 2 {
+            if compact { return L10n.text(position.side == 0 ? "white_captures" : "black_captures") }
+            return L10n.text("mill_formed")
+        }
+        if store.network != nil { return L10n.text("your_turn") }
         if store.game?.settings.opponent == .computer && position.side == 0 { return L10n.text("your_turn") }
         return L10n.format("side_to_move", L10n.text(position.side == 0 ? "white" : "black"))
     }
@@ -203,6 +213,7 @@ struct GameView: View {
         if position.isOver { return L10n.text("game_finished") }
         if let network = store.network {
             if !network.isConnected { return L10n.text("network_resume_help") }
+            if network.phase == .synchronizing { return L10n.text("network_connecting") }
             if !store.isHumanTurn { return L10n.format("network_you_are", L10n.text(network.identity?.side == 0 ? "white" : "black")) }
         }
         if store.activity == .computer {

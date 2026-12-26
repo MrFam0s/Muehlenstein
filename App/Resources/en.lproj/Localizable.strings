@@ -49,6 +49,14 @@
 "lasker" = "Lasker Morris";
 "lasker_detail" = "10 stones · move during placement";
 "lasker_rules" = "Ten stones per side. During placement you may instead move one of your stones to an adjacent empty point.";
+"replace_confirm" = "Replace";
+"replace_game_message" = "The current game and its history will be lost.";
+"replace_network_message" = "Your current game and its history will be replaced when the Wi-Fi game starts.";
+"network_sync" = "Waiting for confirmation…";
+"previous_game" = "Restore previous game";
+"backup_failed" = "The previous file could not be backed up. Your game was not replaced. Check your free storage and try again.";
+"white_captures" = "White takes a black stone.";
+"black_captures" = "Black takes a white stone.";
 "replace_ongoing_game" = "Replace current game";
 "white" = "White";
 "black" = "Black";

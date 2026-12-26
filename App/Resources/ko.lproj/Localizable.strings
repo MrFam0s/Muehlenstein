@@ -49,6 +49,14 @@
 "lasker" = "라스커 모리스";
 "lasker_detail" = "말 10개 · 배치 중에도 이동";
 "lasker_rules" = "각자 말 열 개를 사용합니다. 배치 단계에서도 새 말을 놓는 대신 자신의 말을 인접한 빈자리로 이동할 수 있습니다.";
+"replace_confirm" = "교체";
+"replace_game_message" = "진행 중인 대국과 기록이 사라집니다.";
+"replace_network_message" = "Wi-Fi 대국이 시작되면 현재 대국과 기록이 교체됩니다.";
+"network_sync" = "확인 대기 중…";
+"previous_game" = "이전 대국 복원";
+"backup_failed" = "기존 파일을 백업하지 못해 대국을 교체하지 않았습니다. 저장 공간을 확인하고 다시 시도하세요.";
+"white_captures" = "백이 흑돌을 잡습니다";
+"black_captures" = "흑이 백돌을 잡습니다";
 "replace_ongoing_game" = "진행 중인 대국 바꾸기";
 "white" = "백";
 "black" = "흑";

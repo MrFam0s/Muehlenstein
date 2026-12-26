@@ -306,7 +306,7 @@ final class MuehlensteinUITests: XCTestCase {
         app.buttons["Neue Partie"].tap()
         app.buttons["opponent_network"].tap()
         app.buttons["start_game"].tap()
-        app.buttons["start_game"].tap()
+        app.alerts.buttons["Ersetzen"].tap()
         XCTAssertTrue(app.buttons["network_host"].waitForExistence(timeout: 4))
         assertVisible(app.buttons["network_host"], in: app)
         assertVisible(app.buttons["network_browse"], in: app)
@@ -451,7 +451,7 @@ final class MuehlensteinUITests: XCTestCase {
     @MainActor func testAboutShowsVersionImprintSourceAndBundledNotices() {
         let app = launch()
         app.buttons["about"].tap()
-        XCTAssertTrue(app.staticTexts["about_version"].label.contains("Version 1.6 · Build 20"))
+        XCTAssertTrue(app.staticTexts["about_version"].label.contains("Version 1.6.1 · Build 21"))
         XCTAssertTrue(app.scrollViews["about_sections"].exists)
         XCTAssertFalse(app.buttons["next_page"].exists)
         record("About-Overview", app: app)
@@ -805,12 +805,10 @@ final class MuehlensteinUITests: XCTestCase {
         app.launch()
         app.buttons["new_game"].tap()
         let start = app.buttons["start_game"]
-        let startFrame = start.frame
-        start.tap()
-        XCTAssertEqual(start.label, "Laufende Partie ersetzen")
-        XCTAssertEqual(start.frame, startFrame)
-        XCTAssertFalse(app.staticTexts["Die laufende Partie durch eine neue ersetzen?"].exists)
-        record("Replace-Game-Inline-Home", app: app)
+        start.doubleTap()
+        XCTAssertTrue(app.alerts.buttons["Ersetzen"].waitForExistence(timeout: 3))
+        record("Replace-Game-Confirmation", app: app)
+        app.alerts.buttons["Abbrechen"].tap()
         app.navigationBars["Neue Partie"].buttons["Abbrechen"].tap()
         app.buttons["continue_game"].tap()
         XCTAssertTrue(app.buttons["node_a7"].label.contains("Weiß"))
@@ -826,12 +824,11 @@ final class MuehlensteinUITests: XCTestCase {
             }
             XCTAssertEqual(start.label, "Partie beginnen")
             start.tap()
-            XCTAssertEqual(start.label, "Laufende Partie ersetzen")
+            app.alerts.buttons["Abbrechen"].tap()
             app.buttons["opponent_local"].tap()
             XCTAssertEqual(start.label, "Partie beginnen", "Changing the draft must reset confirmation")
             start.tap()
-            XCTAssertEqual(start.label, "Laufende Partie ersetzen")
-            start.tap()
+            app.alerts.buttons["Ersetzen"].tap()
             XCTAssertTrue(app.staticTexts["0 Züge"].waitForExistence(timeout: 3))
             XCTAssertTrue(app.buttons["node_a7"].label.contains("frei"))
         }
@@ -868,6 +865,41 @@ final class MuehlensteinUITests: XCTestCase {
             XCTAssertTrue(app.buttons["node_a7"].label.contains("frei"))
         }
     }
+    @MainActor func testLaskerSelectionLimitsBothTargetsAndTapActions() {
+        let app = launch()
+        app.buttons["new_game"].tap()
+        app.buttons["opponent_local"].tap()
+        app.buttons["variant_lasker"].tap()
+        app.buttons["start_game"].tap()
+        app.buttons["node_a7"].tap()
+        app.buttons["node_g7"].tap()
+        gameOptions(in: app).tap()
+        app.buttons["Darstellung"].tap()
+        toggleSwitch("show_legal", in: app)
+        app.buttons["display_done"].tap()
+        app.buttons["node_a7"].tap()
+        XCTAssertEqual(app.buttons.matching(NSPredicate(format: "value CONTAINS %@", "mögliches Ziel")).count, 2)
+        XCTAssertTrue((app.buttons["node_d7"].value as? String ?? "").contains("mögliches Ziel"))
+        XCTAssertTrue((app.buttons["node_a4"].value as? String ?? "").contains("mögliches Ziel"))
+        app.buttons["node_g1"].tap()
+        XCTAssertTrue(app.staticTexts["2 Züge"].exists)
+        XCTAssertTrue(app.buttons["node_g1"].label.contains("frei"))
+        app.buttons["node_g1"].tap()
+        XCTAssertTrue(app.staticTexts["3 Züge"].exists)
+    }
+
+    @MainActor func testLargeCaptureAnnouncesActionAndSide() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-ui-testing", "-ui-demo", "-ui-moves", "a7,b6,d7,d6,g7",
+                               "-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Weiß nimmt einen schwarzen Stein."].waitForExistence(timeout: 4))
+        record("Large-Capture-Instruction", app: app)
+        app.buttons["node_b6"].tap()
+        XCTAssertTrue(app.staticTexts["Schwarz ist am Zug."].exists)
+    }
+
     @MainActor func testLegalMoveChooserMovesAlreadySelectedLaskerStone() {
         let app = launch()
         app.buttons["new_game"].tap()
@@ -1332,7 +1364,7 @@ final class MuehlensteinUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["difficulty_value"].label, "1 · Sehr leicht")
         record("Adaptive-Difficulty", app: app)
         app.buttons["start_game"].tap()
-        app.buttons["start_game"].tap()
+        app.alerts.buttons["Ersetzen"].tap()
         app.terminate()
         app.launch()
         app.buttons["new_game"].tap()
@@ -1369,6 +1401,7 @@ final class MuehlensteinUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["difficulty_value"].label, "4 · Schwer")
         app.sliders["difficulty_slider"].adjust(toNormalizedSliderPosition: 0)
         app.buttons["start_game"].tap() // Replacement is only proposed, not confirmed.
+        app.alerts.buttons["Abbrechen"].tap()
         app.navigationBars["Neue Partie"].buttons["Abbrechen"].tap()
 
         gameOptions(in: app).tap()
@@ -1388,7 +1421,7 @@ final class MuehlensteinUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["difficulty_value"].label, "5 · Sehr schwer")
         app.buttons["opponent_local"].tap()
         app.buttons["start_game"].tap()
-        app.buttons["start_game"].tap()
+        app.alerts.buttons["Ersetzen"].tap()
         XCTAssertTrue(gameOptions(in: app).waitForExistence(timeout: 5))
         gameOptions(in: app).tap()
         app.buttons["Neue Partie"].tap()
@@ -1599,11 +1632,8 @@ final class MuehlensteinUITests: XCTestCase {
         XCTAssertTrue(app.buttons["book_off"].isSelected)
         XCTAssertEqual(app.scrollViews.count, 0)
         record("Inline-Book-Largest-Landscape", app: app)
-        let startFrame = app.buttons["start_game"].frame
         app.buttons["start_game"].tap()
-        XCTAssertEqual(app.buttons["start_game"].label, "Laufende Partie ersetzen")
-        XCTAssertEqual(app.buttons["start_game"].frame, startFrame)
-        assertVisible(app.buttons["start_game"], in: app)
+        assertVisible(app.alerts.buttons["Ersetzen"], in: app)
         record("Replace-Game-Inline-Largest-Landscape", app: app)
     }
 }

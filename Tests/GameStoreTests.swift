@@ -340,6 +340,70 @@ final class GameStoreTests: XCTestCase {
     }
 
 
+    @MainActor func testFailedFirstReceiptCanResumeOnBothDevicesOrRestoreHostGame() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let w = root.appending(path: "white.json"), b = root.appending(path: "black.json")
+        let white = GameStore(storageURL: w), black = GameStore(storageURL: b)
+        white.start(GameSettings(opponent: .local))
+        white.play(try XCTUnwrap(white.position?.legal.first))
+        let previous = white.game?.moves
+        let link = MatchTestLink()
+        let host = LocalMatchSession(transport: link.white), guest = LocalMatchSession(transport: link.black)
+        host.onStart = white.adoptNetwork
+        guest.onStart = black.adoptNetwork
+        host.host(variant: .classic); guest.browse()
+        let room = NearbyGame(id: "test", matchID: try XCTUnwrap(host.identity).id, variant: .classic)
+        guest.join(room)
+        link.connect(); link.pump(); host.acceptInvitation()
+        XCTAssertEqual(host.phase, .synchronizing)
+        XCTAssertFalse(white.isHumanTurn)
+        XCTAssertNotNil(white.game?.previousGameData)
+        link.black.failSend = true
+        link.pump()
+        XCTAssertEqual(guest.phase, .paused)
+        XCTAssertTrue(guest.hasStarted)
+        host.stop(); guest.stop(); link.pending.removeAll()
+        let first = GameStore(storageURL: w), second = GameStore(storageURL: b)
+        XCTAssertEqual(first.game?.network?.id, room.matchID)
+        XCTAssertEqual(second.game?.network?.id, room.matchID)
+        let backup = root.appending(path: "restore.json")
+        try FileManager.default.copyItem(at: w, to: backup)
+        let fallback = GameStore(storageURL: backup)
+        fallback.restorePreviousGame()
+        XCTAssertEqual(fallback.game?.settings.opponent, .local)
+        XCTAssertEqual(GameStore(storageURL: backup).game?.moves, previous)
+        link.black.failSend = false
+        let h = try LocalMatchSession(restoring: XCTUnwrap(first.game), transport: link.white)
+        let g = try LocalMatchSession(restoring: XCTUnwrap(second.game), transport: link.black)
+        h.reconnect(); g.reconnect(); link.black.onGames?([room])
+        link.connect(); link.pump()
+        XCTAssertTrue(h.canPlay)
+        XCTAssertEqual(h.position?.fen, g.position?.fen)
+        XCTAssertNil(h.game?.previousGameData)
+        h.stop(); g.stop()
+    }
+
+    @MainActor func testUnreadableSaveBackedUpOnceBeforeReplacement() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let url = root.appending(path: "game.json")
+        var future = SavedGame(settings: GameSettings())
+        future.schema = 3
+        let data = try JSONEncoder().encode(future)
+        try data.write(to: url)
+        let store = GameStore(storageURL: url)
+        XCTAssertNil(store.game)
+        store.start(GameSettings(opponent: .local))
+        store.start(GameSettings())
+        let backups = try FileManager.default.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.contains("recovery-") }
+        XCTAssertEqual(backups.count, 1)
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(backups.first)), data)
+        XCTAssertEqual(GameStore(storageURL: url).game?.settings.opponent, .computer)
+    }
+
     func testNativeLocalizationsAreBundledCompleteAndUseValidFormats() throws {
         let languages = ["de", "en", "es", "fr", "ja", "ko", "zh-Hans", "zh-Hant"]
         func strings(_ language: String) throws -> [String: String] {
@@ -349,7 +413,7 @@ final class GameStoreTests: XCTestCase {
             return try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: String])
         }
         let english = try strings("en")
-        XCTAssertEqual(english.count, 244)
+        XCTAssertEqual(english.count, 252)
         let format = try NSRegularExpression(pattern: "%[@d]")
         func arguments(_ value: String) -> [String] {
             format.matches(in: value, range: NSRange(value.startIndex..., in: value))
@@ -736,6 +800,10 @@ final class GameStoreTests: XCTestCase {
         try JSONEncoder().encode(saved).write(to: file)
         let store = GameStore(storageURL: file)
         XCTAssertEqual(store.recommendedLevel, 1)
+        store.updateComputerSettings(GameSettings(level: 2))
+        store.updateComputerSettings(GameSettings(level: 1))
+        XCTAssertEqual(GameStore(storageURL: file).game?.playedComputerLevel, 1)
+        XCTAssertNotEqual(store.game?.playedAtMultipleLevels, true)
         let winningMove = try XCTUnwrap(store.position?.legal.first { $0.notation == win.moves.last })
         store.play(winningMove)
         XCTAssertEqual(store.position?.winner, 0)
@@ -1166,9 +1234,13 @@ final class GameStoreTests: XCTestCase {
     var onData: ((Data) -> Void)?
     var onFailure: (() -> Void)?
     var deliver: ((Data) -> Void)?
+    var failSend = false
     func host(id: UUID, variant: Variant) {}
     func browse() {}
     func connect(to game: NearbyGame) {}
-    func send(_ data: Data) throws { deliver?(data) }
+    func send(_ data: Data) throws {
+        if failSend { throw LocalMatchFailure.unavailable }
+        deliver?(data)
+    }
     func stop() {}
 }

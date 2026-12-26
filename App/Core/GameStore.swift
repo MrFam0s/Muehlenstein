@@ -19,6 +19,7 @@ import Observation
     private var worker: Task<Void, Never>?
     private let saveURL: URL
     private let usesDisk: Bool
+    private var unreadableSave = false
     private let pacing: ComputerPacing
     private var activeSearch: SearchCancellation?
 
@@ -39,7 +40,11 @@ import Observation
                 network = try LocalMatchSession(restoring: saved)
                 observeNetwork()
             }
-        } catch { game = nil; position = nil; network = nil; errorMessage = L10n.text("restore_error") }
+        } catch {
+            unreadableSave = true
+            game = nil; position = nil; network = nil
+            errorMessage = L10n.text("restore_error")
+        }
     }
     var isHumanTurn: Bool {
         guard let game, let position, !position.isOver else { return false }
@@ -66,7 +71,7 @@ import Observation
     var recommendedLevel: Int { progressForNextGame.level }
 
     func start(_ settings: GameSettings) {
-        guard settings.opponent != .network else { return }
+        guard settings.opponent != .network, protectUnreadableSave() else { return }
         network?.stop()
         network = nil
         cancelWork()
@@ -84,9 +89,20 @@ import Observation
             persist()
         } catch { errorMessage = error.localizedDescription }
     }
-    func adoptNetwork(_ session: LocalMatchSession) {
-        guard session.hasStarted, var game = session.game, let position = session.position else { return }
+    @discardableResult func adoptNetwork(_ session: LocalMatchSession) -> Bool {
+        guard session.hasStarted, var game = session.game, let position = session.position,
+              protectUnreadableSave() else { return false }
         game.priorStrength = progressForNextGame
+        do {
+            if session.isHost, session.phase != .connected, var previous = self.game {
+                previous.previousGameData = nil
+                game.previousGameData = try JSONEncoder().encode(previous)
+            }
+            try write(game)
+        } catch {
+            errorMessage = L10n.text("save_error")
+            return false
+        }
         cancelWork()
         network?.stop()
         network = session
@@ -96,13 +112,33 @@ import Observation
         selectedNode = nil
         hint = nil
         observeNetwork()
-        persist()
+        return true
+    }
+    func restorePreviousGame() {
+        guard let data = game?.previousGameData, network?.isConnected == false else { return }
+        do {
+            let previous = try JSONDecoder().decode(SavedGame.self, from: data)
+            let restored = try Engine.query(previous)
+            let session = previous.settings.opponent == .network ? try LocalMatchSession(restoring: previous) : nil
+            try write(previous)
+            network?.stop()
+            game = previous
+            position = restored
+            network = session
+            boardID = UUID()
+            selectedNode = nil
+            hint = nil
+            observeNetwork()
+            session?.reconnect()
+            resumeComputer()
+        } catch { errorMessage = L10n.text("restore_error") }
     }
     private func observeNetwork() {
         network?.onUpdate = { [weak self] game, position in
             guard let self else { return }
             var next = game
             next.priorStrength = self.game?.priorStrength
+            next.previousGameData = nil
             if self.game?.network?.id == game.network?.id, self.position?.fen == position.fen {
                 next.dismissedResult = self.game?.dismissedResult
             }
@@ -118,7 +154,7 @@ import Observation
         hint = nil
         if let selectedNode, let action = position.legal.first(where: { $0.kind == 1 && $0.from == selectedNode && $0.to == node }) {
             apply(action)
-        } else if let action = position.legal.first(where: { ($0.kind == 0 || $0.kind == 2) && $0.to == node }) {
+        } else if selectedNode == nil, let action = position.legal.first(where: { ($0.kind == 0 || $0.kind == 2) && $0.to == node }) {
             apply(action)
         } else if position.legal.contains(where: { $0.kind == 1 && $0.from == node }) {
             selectedNode = selectedNode == node ? nil : node
@@ -137,6 +173,12 @@ import Observation
             return
         }
         guard var next = game, let position, position.legal.contains(action) else { return }
+        if next.settings.opponent == .computer, position.side == 1 {
+            if let previous = next.playedComputerLevel, previous != next.settings.level {
+                next.playedAtMultipleLevels = true
+            }
+            next.playedComputerLevel = next.settings.level
+        }
         next.record(GameHistoryEntry(kind: .move, moveNumber: next.moves.count + 1, side: position.side, notation: action.notation))
         next.moves.append(MoveRecord(notation: action.notation, side: position.side))
         do {
@@ -179,8 +221,9 @@ import Observation
     func updateComputerSettings(_ settings: GameSettings) {
         guard var next = game, next.settings.opponent == .computer, position?.isOver == false else { return }
         let level = settings.adaptive ? recommendedLevel : settings.level
-        if level != next.settings.level && next.moves.contains(where: { $0.side == 1 }) {
-            next.playedAtMultipleLevels = true
+        // A pre-1.6.1 save has no explicit played level. Preserve it before editing.
+        if next.playedComputerLevel == nil && next.moves.contains(where: { $0.side == 1 }) {
+            next.playedComputerLevel = next.settings.level
         }
         next.settings.adaptive = settings.adaptive
         next.settings.level = level
@@ -269,14 +312,28 @@ import Observation
         worker = nil
         activity = nil
     }
+    private func protectUnreadableSave() -> Bool {
+        guard unreadableSave else { return true }
+        do {
+            let backup = saveURL.deletingPathExtension().appendingPathExtension("recovery-\(UUID().uuidString).json")
+            try FileManager.default.copyItem(at: saveURL, to: backup)
+            unreadableSave = false
+            return true
+        } catch {
+            errorMessage = L10n.text("backup_failed")
+            return false
+        }
+    }
+    private func write(_ game: SavedGame) throws {
+        guard usesDisk else { return }
+        try FileManager.default.createDirectory(at: saveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(game).write(to: saveURL, options: .atomic)
+    }
     private func persist() {
         guard usesDisk, var game else { return }
         game.updatedAt = Date()
         self.game = game
-        do {
-            try FileManager.default.createDirectory(at: saveURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(game).write(to: saveURL, options: .atomic)
-        } catch { errorMessage = L10n.text("save_error") }
+        do { try write(game) } catch { errorMessage = L10n.text("save_error") }
     }
     // Deterministic UI-test fixture; never loaded during ordinary launches.
     func loadPreviewGame(notations: [String] = ["a7", "d7", "g7", "b6", "d6", "f6", "c5", "d5"]) {

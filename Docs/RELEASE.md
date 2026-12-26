@@ -1,5 +1,9 @@
 # Distribution requirements and open decisions
 
+## iOS 1.6.1 (21)
+
+Source tag `v1.6.1` for `org.amosystems.Muehlenstein` includes local recovery during WLAN setup, safeguards against replacing saved games, and corrections to board selection, feedback and adaptive difficulty. The engine revision and dependencies are unchanged. [Version notes](../CHANGELOG.md)
+
 ## iOS 1.6 (20)
 
 The release source is tagged `v1.6` for bundle `org.amosystems.Muehlenstein`. It adds direct dragging alongside tap-to-move, post-game analysis of a player's own moves, and optional adaptive difficulty. The store release is configured for automatic publication after Apple approval. [Submission and verification record](../Store/RELEASE-1.6-20.md) · [Version notes](../CHANGELOG.md) · [User guide](SUPPORT.md)

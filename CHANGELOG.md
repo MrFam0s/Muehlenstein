@@ -1,5 +1,12 @@
 # Versionshinweise
 
+## 1.6.1 · Build 21 (26.12.2026)
+
+- Auf der Startseite siehst du die gespeicherte Stellung. Vor dem Ersetzen einer laufenden Partie kannst du abbrechen. Bei einem unlesbaren Spielstand legt die App vor dem Überschreiben eine Sicherung an.
+- Bei Lasker-Mühle zeigt ein ausgewählter Stein nur seine erreichbaren Felder. Ein Tipp auf ein anderes freies Feld setzt keinen neuen Stein. Bei großer Schrift nennt die App nach einer Mühle beide Steinfarben.
+- Beim WLAN-Start speichern beide Geräte die Anfangsstellung vor ihrer Bestätigung. Solange die erste Bestätigung fehlt, kann der Gastgeber nach einem Abbruch die vorherige Partie wiederherstellen. Während der Übertragung zeigt die App den Abgleich an.
+- Für die automatische Spielstärke zählt, auf welcher Stufe der Computer tatsächlich gezogen hat. Ein kurzer Wechsel in den Einstellungen allein schließt die Partie nicht mehr von der Wertung aus.
+
 ## 1.6 · Build 20 (28.11.2026)
 
 - Beim Schieben und Springen kannst du einen eigenen Stein direkt auf ein erlaubtes Feld ziehen. Alternativ kannst du weiterhin zuerst den Stein und dann das Ziel antippen. Ein ungültiges Ablegen verbraucht keinen Zug.

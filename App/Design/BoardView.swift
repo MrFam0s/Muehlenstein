@@ -65,7 +65,8 @@ struct BoardView: View {
     private func destination(_ node: Int) -> Bool {
         guard interactive, showLegalMoves else { return false }
         return position.legal.contains { a in
-            if a.kind == 0 || a.kind == 2 { return a.to == node }
+            if a.kind == 0 { return activeOrigin == nil && a.to == node }
+            if a.kind == 2 { return a.to == node }
             return a.kind == 1 && a.from == activeOrigin && a.to == node
         }
     }

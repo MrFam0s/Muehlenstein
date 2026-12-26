@@ -82,8 +82,10 @@ struct NetworkLobbyView: View {
                     Button(L10n.text("network_decline")) { session.declineInvitation() }
                         .frame(minHeight: 44).accessibilityIdentifier("network_decline")
                 } else { ProgressView() }
-            case .connecting, .synchronizing:
+            case .connecting:
                 waiting("network_connecting")
+            case .synchronizing:
+                waiting("network_sync")
             case .connected:
                 Image(systemName: "checkmark.circle").font(.largeTitle).foregroundStyle(palette.color).accessibilityHidden(true)
                 Text(L10n.text("network_connected")).font(.headline).accessibilityIdentifier("network_connected")
@@ -114,10 +116,17 @@ struct NetworkLobbyView: View {
 
 struct NetworkConnectionView: View {
     let session: LocalMatchSession
+    let store: GameStore
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            NetworkLobbyView(session: session).padding(20).frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack {
+                NetworkLobbyView(session: session)
+                if store.game?.previousGameData != nil, !session.isConnected {
+                    Button(L10n.text("previous_game")) { store.restorePreviousGame(); dismiss() }
+                        .frame(minHeight: 44)
+                }
+            }.padding(20).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Color.limestone)
                 .navigationTitle(L10n.text("network_connection")).navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L10n.text("done")) { dismiss() } } }

@@ -12,6 +12,8 @@ import Observation
     private(set) var position: Position?
     private(set) var failure: LocalMatchFailure?
     private(set) var hasStarted = false
+    // Both peers must durably adopt the initial position before sending it or its acknowledgement.
+    var onStart: ((LocalMatchSession) -> Bool)?
     var onUpdate: ((SavedGame, Position) -> Void)?
 
     private let transport: any MatchTransport
@@ -119,10 +121,19 @@ import Observation
         guard isHost, phase == .awaitingApproval else { return }
         authenticated = true
         do {
+            phase = .synchronizing
+            try startIfNeeded()
             try sendState()
-            // Approval starts and saves the host match even if the first acknowledgement is lost.
-            hasStarted = true
         } catch { fail(.unavailable) }
+    }
+    private func startIfNeeded() throws {
+        guard !hasStarted else { return }
+        hasStarted = true
+        if let onStart, !onStart(self) {
+            hasStarted = false
+            throw LocalMatchFailure.unavailable
+        }
+        onStart = nil
     }
     func declineInvitation() {
         guard isHost, phase == .awaitingApproval else { return }
@@ -181,8 +192,11 @@ import Observation
                 let (game, position) = try snapshot.validatedGame(previous: self.game)
                 self.game = game
                 self.position = position
-                // Persist before acknowledging receipt; the host remains the recovery authority.
-                onUpdate?(game, position)
+                if hasStarted { onUpdate?(game, position) }
+                else {
+                    phase = .synchronizing
+                    try startIfNeeded()
+                }
                 try send(.acknowledged(revision: game.moves.count, digest: snapshot.digest))
                 ready()
             case let .acknowledged(revision, digest):
@@ -191,6 +205,11 @@ import Observation
                 if revision < snapshot.moves.count { return }
                 guard revision == snapshot.moves.count, digest == snapshot.digest else { throw LocalMatchFailure.invalidGame }
                 ready()
+                if revision == 0, var game, let position {
+                    game.previousGameData = nil
+                    self.game = game
+                    onUpdate?(game, position)
+                }
             case let .move(revision, digest, action):
                 guard isHost, authenticated, let game, let position, let snapshot else { throw LocalMatchFailure.invalidGame }
                 // Resend the authoritative transcript for a repeated/stale proposal; never replay its move.

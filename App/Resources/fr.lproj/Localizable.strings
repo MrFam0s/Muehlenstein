@@ -49,6 +49,14 @@
 "lasker" = "Moulin de Lasker";
 "lasker_detail" = "10 pions · déplacement pendant la pose";
 "lasker_rules" = "Dix pions par joueur. Pendant la pose, vous pouvez aussi déplacer l’un de vos pions vers un point libre adjacent.";
+"replace_confirm" = "Remplacer";
+"replace_game_message" = "La partie en cours et son historique seront perdus.";
+"replace_network_message" = "La partie en cours et son historique seront remplacés au début de la partie en Wi-Fi.";
+"network_sync" = "En attente de confirmation…";
+"previous_game" = "Rétablir la partie précédente";
+"backup_failed" = "La sauvegarde du fichier précédent a échoué. La partie est conservée. Vérifiez l’espace disponible et réessayez.";
+"white_captures" = "Blancs, retirez un pion noir.";
+"black_captures" = "Noirs, retirez un pion blanc.";
 "replace_ongoing_game" = "Remplacer la partie en cours";
 "white" = "Blanc";
 "black" = "Noir";

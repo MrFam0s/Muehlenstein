@@ -49,6 +49,14 @@
 "lasker" = "Lasker-Mühle";
 "lasker_detail" = "10 Steine · früher in Bewegung";
 "lasker_rules" = "Zehn Steine pro Seite. Schon während des Setzens kannst du stattdessen einen deiner Steine auf einen benachbarten freien Punkt ziehen.";
+"replace_confirm" = "Ersetzen";
+"replace_game_message" = "Die laufende Partie und ihr Verlauf gehen verloren.";
+"replace_network_message" = "Erst beim Start der WLAN-Partie werden die aktuelle Partie und ihr Verlauf ersetzt.";
+"network_sync" = "Warte auf Bestätigung …";
+"previous_game" = "Vorige Partie wiederherstellen";
+"backup_failed" = "Die bisherige Datei konnte nicht gesichert werden. Die Partie wurde nicht ersetzt. Prüfe den freien Speicherplatz und versuche es erneut.";
+"white_captures" = "Weiß nimmt einen schwarzen Stein.";
+"black_captures" = "Schwarz nimmt einen weißen Stein.";
 "replace_ongoing_game" = "Laufende Partie ersetzen";
 "white" = "Weiß";
 "black" = "Schwarz";
