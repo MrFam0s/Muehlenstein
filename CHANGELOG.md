@@ -1,5 +1,12 @@
 # Versionshinweise
 
+## 1.6.2 · Build 22 (29.12.2026)
+
+- Kann die App die neue Partie nicht speichern, bleibt die bisherige Partie erhalten. Bei einem Speicherfehler im WLAN pausiert die Partie. Nach dem Wiederverbinden gleichen beide Geräte die gespeicherten Züge ab.
+- Nach dem Rückblick und dem Wechsel zu den Spieldetails zeigt der Verlauf wieder die Seite mit dem ausgewählten Zug.
+- Lasker-Mühle bietet das Ziehen erst an, wenn ein Stein ziehen kann. Bei Morabaraba zeigt die App nach der ersten Entnahme an, wenn du noch einen Stein nehmen darfst. Die Regeln erklären, wie viele Steine du bei einer Doppelmühle nehmen kannst.
+- VoiceOver kennzeichnet das Ziel eines Tipps auf dem Brett und im Rückblick.
+
 ## 1.6.1 · Build 21 (26.12.2026)
 
 - Auf der Startseite siehst du die gespeicherte Stellung. Vor dem Ersetzen einer laufenden Partie kannst du abbrechen. Bei einem unlesbaren Spielstand legt die App vor dem Überschreiben eine Sicherung an.

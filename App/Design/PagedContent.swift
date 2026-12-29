@@ -155,11 +155,12 @@ struct GridPageLayout: Equatable {
 
 struct PagedGrid<Item, Cell: View>: View {
     let items: [Item]
+    // Keep an item visible across sheet resizing, navigation and changes in type size.
+    @Binding var anchorIndex: Int
     var minimumCellWidth: CGFloat = 150
     var maximumColumns = 3
     @ViewBuilder let cell: (Int, Item) -> Cell
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
-    @State private var page = 0
     var body: some View {
         GeometryReader { geometry in
             let rowHeight = max(44, 22 * scale + 16)
@@ -167,7 +168,7 @@ struct PagedGrid<Item, Cell: View>: View {
             let layout = GridPageLayout(size: geometry.size, itemCount: items.count,
                 minimumWidth: minimumCellWidth * scale, rowHeight: rowHeight,
                 maximumColumns: maximumColumns, footerHeight: footerHeight)
-            let safePage = min(page, layout.pageCount - 1)
+            let safePage = min(max(0, anchorIndex) / layout.perPage, layout.pageCount - 1)
             let indices = layout.indices(page: safePage, count: items.count)
             VStack(spacing: 8) {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: layout.columns), spacing: 8) {
@@ -177,11 +178,10 @@ struct PagedGrid<Item, Cell: View>: View {
                 }
                 Spacer(minLength: 0)
                 if layout.pageCount > 1 {
-                    PageControls(page: Binding(get: { safePage }, set: { page = $0 }), count: layout.pageCount)
+                    PageControls(page: Binding(get: { safePage }, set: { anchorIndex = $0 * layout.perPage }), count: layout.pageCount)
                         .frame(height: footerHeight)
                 }
             }.padding(16).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .onChange(of: layout.perPage) { _, _ in page = 0 }
         }.background(Color.limestone)
     }
 }

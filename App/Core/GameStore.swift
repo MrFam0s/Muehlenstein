@@ -70,24 +70,33 @@ import Observation
     }
     var recommendedLevel: Int { progressForNextGame.level }
 
-    func start(_ settings: GameSettings) {
-        guard settings.opponent != .network, protectUnreadableSave() else { return }
-        network?.stop()
-        network = nil
-        cancelWork()
+    @discardableResult func start(_ settings: GameSettings) -> Bool {
+        guard settings.opponent != .network, protectUnreadableSave() else { return false }
         do {
             let progress = progressForNextGame
             var next = SavedGame(settings: settings, history: GameHistory(), priorStrength: progress)
             next.settings.adaptive = settings.opponent == .computer && settings.adaptive
             if next.settings.adaptive { next.settings.level = progress.level }
             let position = try Engine.query(next)
+            // Keep the previous board, peer and pending turn until the replacement is durable.
+            do { try write(next) }
+            catch {
+                errorMessage = L10n.text("start_save_error")
+                return false
+            }
+            network?.stop()
+            network = nil
+            cancelWork()
             boardID = UUID()
             game = next
             self.position = position
             selectedNode = nil
             hint = nil
-            persist()
-        } catch { errorMessage = error.localizedDescription }
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
     }
     @discardableResult func adoptNetwork(_ session: LocalMatchSession) -> Bool {
         guard session.hasStarted, var game = session.game, let position = session.position,
@@ -135,18 +144,24 @@ import Observation
     }
     private func observeNetwork() {
         network?.onUpdate = { [weak self] game, position in
-            guard let self else { return }
+            guard let self, self.game?.network?.id == game.network?.id else { return false }
             var next = game
             next.priorStrength = self.game?.priorStrength
             next.previousGameData = nil
-            if self.game?.network?.id == game.network?.id, self.position?.fen == position.fen {
+            if self.position?.fen == position.fen {
                 next.dismissedResult = self.game?.dismissedResult
+            }
+            next.updatedAt = Date()
+            do { try self.write(next) }
+            catch {
+                self.errorMessage = L10n.text("network_save_error")
+                return false
             }
             self.game = next
             self.position = position
             self.selectedNode = nil
             self.hint = nil
-            self.persist()
+            return true
         }
     }
     func tap(_ node: Int) {

@@ -55,6 +55,7 @@ struct GameView: View {
                 .padding(12).frame(maxWidth: 1120).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }.background(Color.limestone)
+        .gameNotice(store, visible: !hasPresentedSheet && !store.hasUnacknowledgedResult)
         .fullScreenCover(isPresented: Binding(
             get: { store.hasUnacknowledgedResult && !hasPresentedSheet },
             set: { if !$0 { store.acknowledgeResult() } }
@@ -202,6 +203,9 @@ struct GameView: View {
         if store.activity == .hint && store.searchProgress.isVisible { return L10n.text("hint_thinking") }
         if store.activity == .computer { return L10n.text("computer_turn") }
         if position.action == 2 {
+            if position.lastTurn.last?.kind == 2 {
+                return L10n.text(position.side == 0 ? "white_captures_again" : "black_captures_again")
+            }
             if compact { return L10n.text(position.side == 0 ? "white_captures" : "black_captures") }
             return L10n.text("mill_formed")
         }
@@ -235,7 +239,10 @@ struct GameView: View {
             }.joined(separator: " · ")
             return L10n.format("computer_did", actions)
         }
-        return L10n.text(position.phase == 2 ? "move_instruction" : store.game?.settings.variant == .lasker ? "lasker_instruction" : "place_instruction")
+        let canPlace = position.legal.contains { $0.kind == 0 }
+        let canMove = position.legal.contains { $0.kind == 1 }
+        if canPlace && canMove { return L10n.text("lasker_instruction") }
+        return L10n.text(canMove ? "move_instruction" : "place_instruction")
     }
     private func fittedBoard(_ position: Position) -> some View {
         GeometryReader { geometry in

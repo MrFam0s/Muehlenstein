@@ -14,7 +14,8 @@ import Observation
     private(set) var hasStarted = false
     // Both peers must durably adopt the initial position before sending it or its acknowledgement.
     var onStart: ((LocalMatchSession) -> Bool)?
-    var onUpdate: ((SavedGame, Position) -> Void)?
+    // The receiving store must save the turn before we send or acknowledge it.
+    var onUpdate: ((SavedGame, Position) -> Bool)?
 
     private let transport: any MatchTransport
     private var selectedRoom: UUID?
@@ -190,10 +191,10 @@ import Observation
             case let .state(snapshot):
                 guard !isHost, selectedRoom == snapshot.id else { throw LocalMatchFailure.invalidGame }
                 let (game, position) = try snapshot.validatedGame(previous: self.game)
+                if hasStarted, onUpdate?(game, position) == false { pause(); return }
                 self.game = game
                 self.position = position
-                if hasStarted { onUpdate?(game, position) }
-                else {
+                if !hasStarted {
                     phase = .synchronizing
                     try startIfNeeded()
                 }
@@ -204,12 +205,12 @@ import Observation
                 // A delayed acknowledgement cannot unlock a newer in-flight move.
                 if revision < snapshot.moves.count { return }
                 guard revision == snapshot.moves.count, digest == snapshot.digest else { throw LocalMatchFailure.invalidGame }
-                ready()
                 if revision == 0, var game, let position {
                     game.previousGameData = nil
+                    if onUpdate?(game, position) == false { pause(); return }
                     self.game = game
-                    onUpdate?(game, position)
                 }
+                ready()
             case let .move(revision, digest, action):
                 guard isHost, authenticated, let game, let position, let snapshot else { throw LocalMatchFailure.invalidGame }
                 // Resend the authoritative transcript for a repeated/stale proposal; never replay its move.
@@ -239,9 +240,9 @@ import Observation
         guard game.moves.count < LocalMatchPacket.maximumMoves else { throw LocalMatchFailure.invalidGame }
         game.moves.append(MoveRecord(notation: action.notation, side: position.side))
         let updated = try Engine.query(game)
+        if onUpdate?(game, updated) == false { pause(); return }
         self.game = game
         self.position = updated
-        onUpdate?(game, updated)
         try sendState()
     }
     private func sendState() throws {

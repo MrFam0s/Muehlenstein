@@ -71,15 +71,14 @@ struct HomeView: View {
                     path = ["game"]
                     return true
                 }) { settings in
-                    store.start(settings)
-                    if store.position != nil { path = ["game"] }
+                    guard store.start(settings) else { return false }
+                    path = ["game"]
+                    return true
                 }
             }
             .sheet(isPresented: $showingAbout) { AboutView() }
             .sheet(isPresented: $showingRules) { RulesView(variant: .classic) }
-            .alert(L10n.text("notice"), isPresented: Binding(get: { store.errorMessage != nil }, set: { if !$0 { store.errorMessage = nil } })) {
-                Button(L10n.text("ok"), role: .cancel) { store.errorMessage = nil }
-            } message: { Text(store.errorMessage ?? "") }
+            .gameNotice(store, visible: path.isEmpty && !showingNewGame && !showingAbout && !showingRules)
             .task {
                 if preview == nil {
                     let sample = SavedGame(settings: GameSettings(opponent: .local), moves:
@@ -135,6 +134,18 @@ struct HomeView: View {
         }.frame(maxWidth: horizontal ? .infinity : 420).frame(maxWidth: .infinity)
     }
 
+}
+
+extension View {
+    // A notice raised during a game or setup must be presented by the visible screen.
+    func gameNotice(_ store: GameStore, visible: Bool) -> some View {
+        alert(L10n.text("notice"), isPresented: Binding(
+            get: { visible && store.errorMessage != nil },
+            set: { if !$0 { store.errorMessage = nil } }
+        )) {
+            Button(L10n.text("ok"), role: .cancel) { store.errorMessage = nil }
+        } message: { Text(store.errorMessage ?? "") }
+    }
 }
 
 /// Center the brand in the space above the board. Measure text first so

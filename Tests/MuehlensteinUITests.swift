@@ -3,6 +3,78 @@ import XCTest
 import UIKit
 
 final class MuehlensteinUITests: XCTestCase {
+    @MainActor func testLaskerOnlyOffersMovesThatCanBePlayed() {
+        let app = launch()
+        app.buttons["new_game"].tap()
+        app.buttons["opponent_local"].tap()
+        app.buttons["variant_lasker"].tap()
+        app.buttons["start_game"].tap()
+        let place = app.staticTexts["Setze einen Stein auf einen freien Punkt."]
+        XCTAssertTrue(place.waitForExistence(timeout: 3))
+        app.buttons["node_a7"].tap()
+        XCTAssertTrue(place.exists)
+        app.buttons["node_g7"].tap()
+        XCTAssertTrue(app.staticTexts["Setze einen Stein oder wähle einen eigenen zum Ziehen."].exists)
+    }
+
+    @MainActor func testMorabarabaSecondCaptureSurvivesRelaunch() {
+        let app = networkTestApp()
+        app.launch()
+        app.buttons["new_game"].tap()
+        app.buttons["opponent_local"].tap()
+        app.buttons["variant_morabaraba"].tap()
+        app.buttons["start_game"].tap()
+        for node in ["b6", "a7", "f6", "g7", "d7", "a1", "d5", "g1", "d6", "a7"] {
+            app.buttons["node_" + node].tap()
+        }
+        let again = app.staticTexts["Weiß nimmt einen weiteren schwarzen Stein."]
+        XCTAssertTrue(again.exists)
+        app.terminate()
+        app.launch()
+        app.buttons["continue_game"].tap()
+        XCTAssertTrue(again.waitForExistence(timeout: 3))
+        app.buttons["node_g7"].tap()
+        XCTAssertTrue(app.staticTexts["Schwarz ist am Zug."].exists)
+        app.buttons["undo"].tap()
+        XCTAssertTrue(again.exists)
+    }
+
+    @MainActor func testHistoryKeepsSelectedMoveAfterReturningFromReplay() {
+        let app = XCUIApplication()
+        let played = "g4,f2,e5,e3,a7,a4,g7,d5,d7,xe3,g1,d2,b4,c4,f4,f6,d6,d1,d3,e5-e4,d3-c3,e4-e3,c3-d3,e3-e4,d3-e3,e4-e5,e3-d3,e5-e4"
+        app.launchArguments = ["-ui-testing", "-ui-demo", "-ui-moves", played, "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        app.buttons["result_done"].tap()
+        app.buttons["history"].tap()
+        let move = app.buttons["history_move_27"]
+        for _ in 0..<12 where !move.exists && app.buttons["next_page"].isEnabled { app.buttons["next_page"].tap() }
+        XCTAssertTrue(move.waitForExistence(timeout: 3))
+        move.tap()
+        XCTAssertEqual(app.staticTexts["replay_step"].label, "Schritt 28 von 28")
+        app.navigationBars["Rückblick"].buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(move.waitForExistence(timeout: 3))
+        app.buttons["Spieldetails"].tap()
+        app.buttons["Züge"].tap()
+        XCTAssertTrue(move.waitForExistence(timeout: 3))
+    }
+
+    @MainActor func testHintTargetIsIdentifiableOnBoardAndInReplay() {
+        let app = launch()
+        app.buttons["new_game"].tap()
+        app.buttons["opponent_local"].tap()
+        app.buttons["start_game"].tap()
+        app.buttons["hint"].tap()
+        let suggestion = app.staticTexts["hint_suggestion"]
+        XCTAssertTrue(suggestion.waitForExistence(timeout: 6))
+        let node = "node_" + String(suggestion.label.suffix(2))
+        XCTAssertTrue((app.buttons[node].value as? String ?? "").contains("Tipp"))
+        app.buttons["history"].tap()
+        app.buttons["history_hint_0"].tap()
+        let target = app.otherElements["replay_board"].buttons[node]
+        XCTAssertTrue(target.waitForExistence(timeout: 3))
+        XCTAssertTrue((target.value as? String ?? "").contains("Tipp"))
+    }
+
     @MainActor func testFinishedGameAnalysisComparesBoardsAndReturnsToSelectedMove() {
         let app = XCUIApplication()
         let played = "g4,f2,e5,e3,a7,a4,g7,d5,d7,xe3,g1,d2,b4,c4,f4,f6,d6,d1,d3,e5-e4,d3-c3,e4-e3,c3-d3,e3-e4,d3-e3,e4-e5,e3-d3,e5-e4"
@@ -451,7 +523,7 @@ final class MuehlensteinUITests: XCTestCase {
     @MainActor func testAboutShowsVersionImprintSourceAndBundledNotices() {
         let app = launch()
         app.buttons["about"].tap()
-        XCTAssertTrue(app.staticTexts["about_version"].label.contains("Version 1.6.1 · Build 21"))
+        XCTAssertTrue(app.staticTexts["about_version"].label.contains("Version 1.6.2 · Build 22"))
         XCTAssertTrue(app.scrollViews["about_sections"].exists)
         XCTAssertFalse(app.buttons["next_page"].exists)
         record("About-Overview", app: app)

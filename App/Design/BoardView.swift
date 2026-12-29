@@ -77,7 +77,9 @@ struct BoardView: View {
         return ""
     }
     private func accessibilityValue(_ node: Int) -> String {
-        [selected == node ? L10n.text("selected") : "", destination(node) ? L10n.text(position.action == 2 ? "capturable_stone" : "legal_target") : "", recentValue(node)]
+        let suggestion = hint.flatMap { $0.to == node ? L10n.format("history_hint", $0.notation) : nil }
+        return [selected == node ? L10n.text("selected") : "", suggestion ?? "",
+                destination(node) ? L10n.text(position.action == 2 ? "capturable_stone" : "legal_target") : "", recentValue(node)]
             .filter { !$0.isEmpty }.joined(separator: ", ")
     }
     var body: some View {

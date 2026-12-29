@@ -8,7 +8,7 @@ struct NewGameView: View {
     @Environment(AppPreferences.self) private var preferences
     let hasOngoingGame: Bool
     let recommendedLevel: Int
-    let start: (GameSettings) -> Void
+    let start: (GameSettings) -> Bool
     let startNetwork: (LocalMatchSession) -> Bool
     @State private var network = LocalMatchSession()
     @State private var showingNetwork = false
@@ -17,7 +17,7 @@ struct NewGameView: View {
     @State private var confirmsReplacement = false
     @State private var expanded = false
 
-    init(hasOngoingGame: Bool, initialSettings: GameSettings, recommendedLevel: Int, startNetwork: @escaping (LocalMatchSession) -> Bool, start: @escaping (GameSettings) -> Void) {
+    init(hasOngoingGame: Bool, initialSettings: GameSettings, recommendedLevel: Int, startNetwork: @escaping (LocalMatchSession) -> Bool, start: @escaping (GameSettings) -> Bool) {
         self.hasOngoingGame = hasOngoingGame
         self.recommendedLevel = recommendedLevel
         self.start = start
@@ -80,8 +80,7 @@ struct NewGameView: View {
             showingNetwork = true
             return
         }
-        if settings.opponent == .computer { preferences.rememberComputerSettings(settings) }
-        start(settings)
+        if start(settings), settings.opponent == .computer { preferences.rememberComputerSettings(settings) }
         dismiss()
     }
 }

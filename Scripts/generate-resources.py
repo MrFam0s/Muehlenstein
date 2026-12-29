@@ -51,6 +51,8 @@ copy = {
 'backup_failed': ('Die bisherige Datei konnte nicht gesichert werden. Die Partie wurde nicht ersetzt. Prüfe den freien Speicherplatz und versuche es erneut.', 'The previous file could not be backed up. Your game was not replaced. Check your free storage and try again.'),
 'white_captures': ('Weiß nimmt einen schwarzen Stein.', 'White takes a black stone.'),
 'black_captures': ('Schwarz nimmt einen weißen Stein.', 'Black takes a white stone.'),
+'white_captures_again': ('Weiß nimmt einen weiteren schwarzen Stein.', 'White takes another black stone.'),
+'black_captures_again': ('Schwarz nimmt einen weiteren weißen Stein.', 'Black takes another white stone.'),
 'replace_ongoing_game': ('Laufende Partie ersetzen', 'Replace current game'),
 'white': ('Weiß', 'White'), 'black': ('Schwarz', 'Black'), 'empty': ('frei', 'empty'), 'selected': ('ausgewählt', 'selected'), 'legal_target': ('mögliches Ziel', 'legal destination'),
 'your_turn': ('Du bist am Zug.', 'Your move.'), 'side_to_move': ('%@ ist am Zug.', '%@ to move.'),
@@ -81,7 +83,7 @@ copy = {
 'play_again': ('Noch eine Partie', 'Play again'), 'rules': ('Spielregeln', 'Rules'), 'game_options': ('Partieoptionen', 'Game options'),
 'legal_moves': ('Mögliche Züge', 'Legal moves'), 'no_moves': ('Noch keine Züge', 'No moves yet'),
 'aim': ('Drei in einer Linie', 'Three in a row'),
-'aim_body': ('Drei eigene Steine auf einer durchgehenden Brettlinie bilden eine Mühle. Jede neu gebildete Mühle erlaubt es, einen gegnerischen Stein zu entfernen.', 'Three of your stones on a continuous board line form a mill. Each newly formed mill lets you remove an opposing stone.'),
+'aim_body': ('Drei eigene Steine auf einer durchgehenden Brettlinie bilden eine Mühle. Schließt du mit einem Zug eine oder mehrere Mühlen, darfst du einen gegnerischen Stein entfernen. Nur bei Morabaraba nimmst du einen Stein pro neuer Mühle.', 'Three of your stones on a continuous board line form a mill. If you close one or more mills in a single move, remove one opposing stone. Only in Morabaraba do you take one stone per new mill.'),
 'placing_body': ('Weiß beginnt. Setzt abwechselnd einen Stein aus dem Vorrat auf einen freien Punkt.', 'White starts. Take turns placing a stone from your reserve on an empty point.'),
 'moving_body': ('Ist dein Vorrat leer, ziehst du entlang einer Linie auf einen benachbarten freien Punkt. Mit nur noch drei Steinen darfst du auf jeden freien Punkt springen.', 'Once your reserve is empty, move along a line to an adjacent empty point. With only three stones left, you may fly to any empty point.'),
 'capture_body': ('Steine in einer geschlossenen Mühle sind geschützt, solange andere gegnerische Steine verfügbar sind. Die möglichen Ziele werden auf dem Brett markiert.', 'Stones in a completed mill are protected while other opposing stones remain available. Legal targets are marked on the board.'),
@@ -95,6 +97,8 @@ copy = {
 'engine_error': ('Die Spielberechnung konnte nicht abgeschlossen werden. Bitte versuche es erneut.', 'The game calculation could not be completed. Please try again.'),
 'restore_error': ('Die gespeicherte Partie konnte nicht geladen werden. Die Datei wurde nicht verändert.', 'The saved game could not be loaded. Its file has not been changed.'),
 'save_error': ('Die Partie konnte nicht gespeichert werden. Sie bleibt für diese Sitzung geöffnet.', 'The game could not be saved. It remains open for this session.'),
+'start_save_error': ('Die neue Partie konnte nicht gespeichert werden. Prüfe den freien Speicherplatz und versuche es erneut.', 'The new game could not be saved. Check your available storage and try again.'),
+'network_save_error': ('Der Spielstand konnte nicht gespeichert werden. Die Partie pausiert. Prüfe den freien Speicherplatz und verbinde dich erneut.', 'The game paused because the position could not be saved. Check your available storage and reconnect.'),
 'license_error': ('Lizenzdatei nicht verfügbar.', 'License file unavailable.')
 }
 copy.update({

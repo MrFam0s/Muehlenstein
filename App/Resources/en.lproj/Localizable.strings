@@ -57,6 +57,8 @@
 "backup_failed" = "The previous file could not be backed up. Your game was not replaced. Check your free storage and try again.";
 "white_captures" = "White takes a black stone.";
 "black_captures" = "Black takes a white stone.";
+"white_captures_again" = "White takes another black stone.";
+"black_captures_again" = "Black takes another white stone.";
 "replace_ongoing_game" = "Replace current game";
 "white" = "White";
 "black" = "Black";
@@ -104,7 +106,7 @@
 "legal_moves" = "Legal moves";
 "no_moves" = "No moves yet";
 "aim" = "Three in a row";
-"aim_body" = "Three of your stones on a continuous board line form a mill. Each newly formed mill lets you remove an opposing stone.";
+"aim_body" = "Three of your stones on a continuous board line form a mill. If you close one or more mills in a single move, remove one opposing stone. Only in Morabaraba do you take one stone per new mill.";
 "placing_body" = "White starts. Take turns placing a stone from your reserve on an empty point.";
 "moving_body" = "Once your reserve is empty, move along a line to an adjacent empty point. With only three stones left, you may fly to any empty point.";
 "capture_body" = "Stones in a completed mill are protected while other opposing stones remain available. Enable Legal targets to mark eligible captures on the board.";
@@ -119,6 +121,8 @@
 "engine_error" = "The game calculation could not be completed. Please try again.";
 "restore_error" = "The saved game could not be loaded. Its file has not been changed.";
 "save_error" = "The game could not be saved. It remains open for this session.";
+"start_save_error" = "The new game could not be saved. Check your available storage and try again.";
+"network_save_error" = "The game paused because the position could not be saved. Check your available storage and reconnect.";
 "license_error" = "License file unavailable.";
 "imprint" = "Legal notice & contact";
 "germany" = "Germany";

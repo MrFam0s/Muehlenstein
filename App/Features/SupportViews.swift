@@ -10,6 +10,7 @@ struct HistoryView: View {
     @State private var position: Position?
     @State private var showsDetails = false
     @State private var replayStep: Int?
+    @State private var historyAnchor = 0
     init(game: SavedGame?, position: Position?) {
         _game = State(initialValue: game)
         _position = State(initialValue: position)
@@ -29,8 +30,11 @@ struct HistoryView: View {
                             .font(.subheadline.weight(.medium)).frame(maxWidth: .infinity, minHeight: 44)
                     }.accessibilityIdentifier("replay_game").padding(.horizontal, 16).padding(.top, 8)
                     let active = game.activeHistoryMoves
-                    PagedGrid(items: game.historyEntries) { index, entry in
-                        Button { replayStep = index + 1 } label: { HStack(spacing: 6) {
+                    PagedGrid(items: game.historyEntries, anchorIndex: $historyAnchor) { index, entry in
+                        Button {
+                            historyAnchor = index
+                            replayStep = index + 1
+                        } label: { HStack(spacing: 6) {
                             if entry.kind == .move {
                                 Text("\(entry.moveNumber)").font(.caption2).monospacedDigit().foregroundStyle(Color.quietInk)
                                 Stone(side: entry.side, size: 14)
@@ -126,7 +130,7 @@ private struct GameReplayView: View {
             BoardView(position: frame.position, moves: frame.moves, animateStones: preferences.animateStones,
                       selected: frame.entry?.kind == .hint && frame.highlight?.kind == 1 ? frame.highlight?.from : nil,
                       hint: frame.entry?.kind == .hint ? frame.highlight : nil,
-                      recentActions: frame.entry?.kind == .hint && frame.highlight?.kind != 1 ? [] : frame.highlight.map { [$0] } ?? [],
+                      recentActions: frame.entry?.kind == .hint ? [] : frame.highlight.map { [$0] } ?? [],
                       showLegalMoves: false, interactive: false)
                 .frame(width: side, height: side).frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityElement(children: .contain)
@@ -310,13 +314,14 @@ private struct MoveAnalysisView: View {
 }
 
 struct LegalMovesView: View {
+    @State private var moveAnchor = 0
     @Environment(\.accentPalette) private var palette
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicType
     @Bindable var store: GameStore
     var body: some View {
         NavigationStack {
-            PagedGrid(items: store.position?.legal ?? [], minimumCellWidth: 78, maximumColumns: 4) { _, action in
+            PagedGrid(items: store.position?.legal ?? [], anchorIndex: $moveAnchor, minimumCellWidth: 78, maximumColumns: 4) { _, action in
                 Button {
                     store.play(action)
                     dismiss()

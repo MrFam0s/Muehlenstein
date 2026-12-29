@@ -57,6 +57,8 @@
 "backup_failed" = "Die bisherige Datei konnte nicht gesichert werden. Die Partie wurde nicht ersetzt. Prüfe den freien Speicherplatz und versuche es erneut.";
 "white_captures" = "Weiß nimmt einen schwarzen Stein.";
 "black_captures" = "Schwarz nimmt einen weißen Stein.";
+"white_captures_again" = "Weiß nimmt einen weiteren schwarzen Stein.";
+"black_captures_again" = "Schwarz nimmt einen weiteren weißen Stein.";
 "replace_ongoing_game" = "Laufende Partie ersetzen";
 "white" = "Weiß";
 "black" = "Schwarz";
@@ -104,7 +106,7 @@
 "legal_moves" = "Mögliche Züge";
 "no_moves" = "Noch keine Züge";
 "aim" = "Drei in einer Linie";
-"aim_body" = "Drei eigene Steine auf einer durchgehenden Brettlinie bilden eine Mühle. Jede neu gebildete Mühle erlaubt es, einen gegnerischen Stein zu entfernen.";
+"aim_body" = "Drei eigene Steine auf einer durchgehenden Brettlinie bilden eine Mühle. Schließt du mit einem Zug eine oder mehrere Mühlen, darfst du einen gegnerischen Stein entfernen. Nur bei Morabaraba nimmst du einen Stein pro neuer Mühle.";
 "placing_body" = "Weiß beginnt. Setzt abwechselnd einen Stein aus dem Vorrat auf einen freien Punkt.";
 "moving_body" = "Ist dein Vorrat leer, ziehst du entlang einer Linie auf einen benachbarten freien Punkt. Mit nur noch drei Steinen darfst du auf jeden freien Punkt springen.";
 "capture_body" = "Steine in einer geschlossenen Mühle sind geschützt, solange andere gegnerische Steine verfügbar sind. Mit der Spielhilfe „Zugziele“ werden erlaubte Ziele auf dem Brett markiert.";
@@ -119,6 +121,8 @@
 "engine_error" = "Die Spielberechnung konnte nicht abgeschlossen werden. Bitte versuche es erneut.";
 "restore_error" = "Die gespeicherte Partie konnte nicht geladen werden. Die Datei wurde nicht verändert.";
 "save_error" = "Die Partie konnte nicht gespeichert werden. Sie bleibt für diese Sitzung geöffnet.";
+"start_save_error" = "Die neue Partie konnte nicht gespeichert werden. Prüfe den freien Speicherplatz und versuche es erneut.";
+"network_save_error" = "Der Spielstand konnte nicht gespeichert werden. Die Partie pausiert. Prüfe den freien Speicherplatz und verbinde dich erneut.";
 "license_error" = "Lizenzdatei nicht verfügbar.";
 "imprint" = "Impressum & Kontakt";
 "germany" = "Deutschland";

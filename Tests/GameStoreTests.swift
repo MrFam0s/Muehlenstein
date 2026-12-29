@@ -4,6 +4,76 @@ import UIKit
 @testable import Muehlenstein
 
 final class GameStoreTests: XCTestCase {
+    @MainActor func testFailedNetworkSaveDoesNotAdvanceOrAcknowledgeAnUnsavedTurn() throws {
+        for failingHost in [true, false] {
+            let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: root) }
+            let folder = root.appending(path: "save")
+            let backup = root.appending(path: "previous")
+            let file = folder.appending(path: "current.json")
+            let disk = GameStore(storageURL: file)
+            let peer = GameStore(inMemory: true)
+            let white = failingHost ? disk : peer, black = failingHost ? peer : disk
+            let link = MatchTestLink()
+            let host = LocalMatchSession(transport: link.white), guest = LocalMatchSession(transport: link.black)
+            host.onStart = white.adoptNetwork
+            guest.onStart = black.adoptNetwork
+            host.host(variant: .classic)
+            guest.browse()
+            let room = NearbyGame(id: "test", matchID: try XCTUnwrap(host.identity).id, variant: .classic)
+            guest.join(room)
+            link.connect(); link.pump(); host.acceptInvitation(); link.pump()
+            XCTAssertTrue(host.canPlay)
+
+            // Replace the test directory with a file so the next atomic save fails.
+            try FileManager.default.moveItem(at: folder, to: backup)
+            try Data().write(to: folder)
+            let move = try XCTUnwrap(host.position?.legal.first)
+            white.play(move)
+            link.pump()
+            XCTAssertEqual(disk.errorMessage, L10n.text("network_save_error"))
+            XCTAssertEqual(disk.game?.moves.count, 0)
+            XCTAssertEqual(disk.network?.game?.moves.count, 0)
+            XCTAssertFalse(host.isConnected)
+            XCTAssertFalse(guest.isConnected)
+            XCTAssertEqual(host.game?.moves.count, failingHost ? 0 : 1)
+
+            try FileManager.default.removeItem(at: folder)
+            try FileManager.default.moveItem(at: backup, to: folder)
+            XCTAssertEqual(GameStore(storageURL: file).game?.moves, disk.game?.moves)
+            host.reconnect(); guest.reconnect(); link.black.onGames?([room])
+            link.connect(); link.pump()
+            if failingHost { white.play(move); link.pump() }
+            XCTAssertTrue(guest.canPlay)
+            XCTAssertEqual(white.position?.fen, black.position?.fen)
+            XCTAssertEqual(GameStore(storageURL: file).game?.moves.map(\.notation), [move.notation])
+            host.stop(); guest.stop()
+        }
+    }
+
+    @MainActor func testFailedReplacementKeepsTheOriginalBoardAndSave() throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appending(path: "save"), backup = root.appending(path: "previous")
+        let file = folder.appending(path: "current.json")
+        let store = GameStore(storageURL: file)
+        store.start(GameSettings(opponent: .local))
+        store.play(try XCTUnwrap(store.position?.legal.first))
+        let oldBoard = store.boardID
+        let oldMoves = store.game?.moves
+        try FileManager.default.moveItem(at: folder, to: backup)
+        try Data().write(to: folder)
+        store.start(GameSettings(opponent: .computer))
+        XCTAssertNotNil(store.errorMessage)
+        XCTAssertEqual(store.boardID, oldBoard)
+        XCTAssertEqual(store.game?.moves, oldMoves)
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.moveItem(at: backup, to: folder)
+        XCTAssertEqual(GameStore(storageURL: file).game?.moves, store.game?.moves)
+        store.start(GameSettings(opponent: .computer))
+        XCTAssertEqual(GameStore(storageURL: file).game?.settings.opponent, .computer)
+    }
+
     func testAnalysisComparesPlayedMoveWithBookFromTheHistoricalPosition() throws {
         let settings = GameSettings(opponent: .local, level: 4)
         let original = SavedGame(settings: settings, moves: [.init(notation: "a7", side: 0)])
@@ -259,8 +329,8 @@ final class GameStoreTests: XCTestCase {
             XCTAssertTrue(white.hasUnacknowledgedResult); XCTAssertTrue(black.hasUnacknowledgedResult)
             white.acknowledgeResult(); black.acknowledgeResult()
             // Session snapshots do not own the local UI acknowledgement.
-            host.onUpdate?(try XCTUnwrap(host.game), try XCTUnwrap(host.position))
-            guest.onUpdate?(try XCTUnwrap(guest.game), try XCTUnwrap(guest.position))
+            XCTAssertEqual(host.onUpdate?(try XCTUnwrap(host.game), try XCTUnwrap(host.position)), true)
+            XCTAssertEqual(guest.onUpdate?(try XCTUnwrap(guest.game), try XCTUnwrap(guest.position)), true)
             XCTAssertFalse(white.hasUnacknowledgedResult); XCTAssertFalse(black.hasUnacknowledgedResult)
             host.stop(); guest.stop()
         }
@@ -413,7 +483,7 @@ final class GameStoreTests: XCTestCase {
             return try XCTUnwrap(PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: String])
         }
         let english = try strings("en")
-        XCTAssertEqual(english.count, 252)
+        XCTAssertEqual(english.count, 256)
         let format = try NSRegularExpression(pattern: "%[@d]")
         func arguments(_ value: String) -> [String] {
             format.matches(in: value, range: NSRange(value.startIndex..., in: value))

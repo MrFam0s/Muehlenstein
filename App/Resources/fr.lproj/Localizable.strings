@@ -57,6 +57,8 @@
 "backup_failed" = "La sauvegarde du fichier précédent a échoué. La partie est conservée. Vérifiez l’espace disponible et réessayez.";
 "white_captures" = "Blancs, retirez un pion noir.";
 "black_captures" = "Noirs, retirez un pion blanc.";
+"white_captures_again" = "Les blancs retirent un autre pion noir.";
+"black_captures_again" = "Les noirs retirent un autre pion blanc.";
 "replace_ongoing_game" = "Remplacer la partie en cours";
 "white" = "Blanc";
 "black" = "Noir";
@@ -104,7 +106,7 @@
 "legal_moves" = "Coups possibles";
 "no_moves" = "Aucun coup joué";
 "aim" = "Trois pions alignés";
-"aim_body" = "Trois de vos pions alignés sur une ligne continue du plateau forment un moulin. Chaque nouveau moulin vous permet de retirer un pion adverse.";
+"aim_body" = "Trois de vos pions alignés sur une ligne continue du plateau forment un moulin. Si vous formez un ou plusieurs moulins en un seul coup, retirez un pion adverse. Seul le Morabaraba permet de retirer un pion par nouveau moulin.";
 "placing_body" = "Blanc commence. À tour de rôle, posez un pion de votre réserve sur un point libre.";
 "moving_body" = "Lorsque votre réserve est vide, déplacez un pion le long d’une ligne vers un point libre adjacent. S’il ne vous reste que trois pions, vous pouvez sauter vers n’importe quel point libre.";
 "capture_body" = "Les pions d’un moulin sont protégés tant qu’il reste d’autres pions adverses à prendre. Activez Destinations possibles pour indiquer les prises autorisées sur le plateau.";
@@ -119,6 +121,8 @@
 "engine_error" = "Le calcul du jeu n’a pas abouti. Veuillez réessayer.";
 "restore_error" = "La partie enregistrée n’a pas pu être chargée. Son fichier n’a pas été modifié.";
 "save_error" = "La partie n’a pas pu être enregistrée. Elle reste ouverte pour cette session.";
+"start_save_error" = "Impossible d’enregistrer la nouvelle partie. Vérifiez l’espace disponible et réessayez.";
+"network_save_error" = "La partie est en pause car la position n’a pas pu être enregistrée. Vérifiez l’espace disponible et reconnectez-vous.";
 "license_error" = "Fichier de licence indisponible.";
 "imprint" = "Mentions légales et contact";
 "germany" = "Allemagne";
